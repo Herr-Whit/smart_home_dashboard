@@ -1,20 +1,27 @@
-const BlueLinky = require("bluelinky");
+import { cedentials } from "../hyundai/credentials";
 
-// read credentials from .json file
-const;
+const { BlueLinky } = require("bluelinky");
 
-const client = new BlueLinky();
-
-client.on("ready", async () => {
-  const vehicle = client.getVehicle("5NMS55555555555555");
+export async function get_status() {
   try {
-    const response = await vehicle.lock();
-    console.log(response);
-  } catch (err) {
-    // log the error from the command invocation
-  }
-});
+    const client = new BlueLinky(cedentials);
 
-client.on("error", async (err) => {
-  // something went wrong with login
-});
+    // Wait for the client to be ready
+    await new Promise((resolve, reject) => {
+      client.on("ready", resolve);
+      client.on("error", reject);
+    });
+
+    const vehicle = client.getVehicle(cedentials.vin);
+
+    try {
+      const response = await vehicle.status();
+      console.log(response);
+      return response;
+    } catch (err) {
+      console.error("Error fetching vehicle status:", err);
+    }
+  } catch (err) {
+    console.error("Error initializing BlueLinky client:", err);
+  }
+}
