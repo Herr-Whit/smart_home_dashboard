@@ -7,12 +7,12 @@
 Inkplate display(INKPLATE_3BIT);
 int count = 0;
 char str[20];
-const char* DASHBOARD_URL = "192.168.178.42";
+const char* DASHBOARD_URL = "raspberrypi";
 
 int getTimingInfo() {
     Serial.println("Getting timing info...");
     HTTPClient http;
-    http.begin("http://192.168.178.42:8000/timing/");
+    http.begin("http://raspberrypi:8000/timing/");
     int httpResponseCode = http.GET();
 
     if (httpResponseCode == 200) {
@@ -51,7 +51,7 @@ void loop() {
   Serial.printf("Free heap: %d bytes\n", ESP.getFreeHeap());
 
   HTTPClient http;
-  http.begin("http://192.168.178.42:8000/dashboard/");
+  http.begin("http://raspberrypi:8000/dashboard/");
   int httpResponseCode = http.POST("");
   Serial.println("Triggered dashboard construction!");
   delay(30000);
@@ -59,7 +59,7 @@ void loop() {
   display.clearDisplay();
   Serial.println("Cleared Display!");
 
-  display.drawBitmapFromWeb("http://192.168.178.42:8000/dashboard/", 0, 0);
+  display.drawBitmapFromWeb("http://raspberrypi:8000/dashboard/", 0, 0);
   Serial.println("drew bitmap!");
   display.display();
   Serial.println("Displayed dashboard!");
