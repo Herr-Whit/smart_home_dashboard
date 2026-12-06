@@ -21,7 +21,8 @@ for f in credentials/google_credentials.json credentials/calendar_config.json; d
         echo "Warning: $f is missing; the server will fail to start without it." >&2
     fi
 done
-if ! grep -qs "^TIBBER_API_TOKEN=" "$REPO_DIR/.env"; then
+# Accepts any layout dotenv reads (spaces around "=", "export" prefix, ...)
+if ! grep -qsE "TIBBER_API_TOKEN[[:space:]]*=" "$REPO_DIR/.env"; then
     echo "Warning: no TIBBER_API_TOKEN in .env; price data will fail without it." >&2
 fi
 mkdir -p "$REPO_DIR/data" "$REPO_DIR/img"
