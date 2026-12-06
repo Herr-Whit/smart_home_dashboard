@@ -21,13 +21,20 @@ for f in credentials/google_credentials.json credentials/calendar_config.json; d
         echo "Warning: $f is missing; the server will fail to start without it." >&2
     fi
 done
-if ! grep -qs "^TIBBER_API_TOKEN=" "$REPO_DIR/.env"; then
+# Accepts any layout dotenv reads (spaces around "=", "export" prefix, ...)
+if ! grep -qsE "TIBBER_API_TOKEN[[:space:]]*=" "$REPO_DIR/.env"; then
     echo "Warning: no TIBBER_API_TOKEN in .env; price data will fail without it." >&2
 fi
 mkdir -p "$REPO_DIR/data" "$REPO_DIR/img"
 
 echo "==> Python environment in $VENV_DIR"
+# A venv without a working pip is left behind if creating it was interrupted
+if [[ -d "$VENV_DIR" ]] && ! "$VENV_DIR/bin/python" -m pip --version > /dev/null 2>&1; then
+    echo "Removing incomplete venv"
+    rm -rf "$VENV_DIR"
+fi
 if [[ ! -x "$VENV_DIR/bin/python" ]]; then
+    echo "Creating venv; this can take a few minutes on a Raspberry Pi without output"
     # --system-site-packages reuses packages already installed on the Pi
     # (e.g. via apt), which saves long builds on small boards.
     python3 -m venv --system-site-packages "$VENV_DIR" || {
@@ -36,6 +43,7 @@ if [[ ! -x "$VENV_DIR/bin/python" ]]; then
     }
 fi
 "$VENV_DIR/bin/python" -m pip install --upgrade pip
+echo "Installing requirements; this can also take a while"
 "$VENV_DIR/bin/python" -m pip install -r "$REPO_DIR/requirements.txt"
 
 echo "==> Installing $UNIT_DST"
