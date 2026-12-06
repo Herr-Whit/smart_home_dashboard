@@ -26,12 +26,12 @@ dashboard_file = {'path': ''}
 def create_dashboard():
     print(f"{datetime.now()}: create dashboard")
     tibber_data = tibber_client.get_price()
-    hyundai_data = hyundai_client.get_battery_level()
+    # EV battery indicator disabled for now
+    # hyundai_data = hyundai_client.get_battery_level()
     trash_collection_data = GoogleCalendarClient().get_next_trash_collection()
     dashboard_file['path'] = builder.build_dashboard(
         {
             "tibber_data": tibber_data,
-            "battery_level": hyundai_data,
             "trash_collection": trash_collection_data,
         }
     )
