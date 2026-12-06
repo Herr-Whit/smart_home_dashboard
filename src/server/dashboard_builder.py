@@ -1,3 +1,4 @@
+import math
 import os.path
 
 import pandas as pd
@@ -47,6 +48,12 @@ CIRCLE_FIGSIZE = (2.5, 2.5)
 TIME_FONTSIZE = 18
 
 BARGRAPH_COLOR = "#444444"
+
+# Price reference lines (cent): "free" electricity (only taxes/fees) and "expensive"
+PRICE_FREE_CT = 19
+PRICE_EXPENSIVE_CT = 40
+# Default y-axis range; it is extended automatically when prices fall outside
+PRICE_YLIM_DEFAULT = (15, 45)
 
 CIRCLE_RADIUS = 0.4
 CIRCLE_COLOR = "#aaaaaa"
@@ -250,7 +257,17 @@ class SimpleDashboardBuilder:
             ax.set_ylabel("cent")
             ax.set_title(f"{datetime.now().strftime('%d.%m.%Y')}", fontsize=20)
 
-            ax.set_ylim(15, 45)
+            # Extend the y-axis so extreme prices are always visible
+            y_min = min(PRICE_YLIM_DEFAULT[0], 5 * math.floor(prices.min() / 5))
+            y_max = max(PRICE_YLIM_DEFAULT[1], 5 * math.ceil(prices.max() * 1.05 / 5))
+            ax.set_ylim(y_min, y_max)
+
+            # Reference lines to show what "normal" prices look like:
+            # dotted = free electricity, dashed = expensive
+            ax.axhline(PRICE_FREE_CT, ls=":", color="black", linewidth=2, zorder=3)
+            ax.axhline(
+                PRICE_EXPENSIVE_CT, ls=(0, (8, 4)), color="black", linewidth=1.5, zorder=3
+            )
 
             # Save the plot as an image
             fig.savefig(BAR_PLOT_PATH, bbox_inches="tight", format="png")
@@ -327,10 +344,7 @@ class SimpleDashboardBuilder:
         # Function to create the dashboard
         def create_dashboard(data: dict):
             df = data["tibber_data"]
-            battery_level = data["battery_level"]
-            hour_of_update = datetime.strptime(
-                battery_level["timestamp"], "%Y-%m-%d %H:%M:%S"
-            ).hour
+            battery_level = data.get("battery_level")
             # Get the last value for the circular gauge
             current_hour = datetime.now().hour
             current_day = datetime.now().day
@@ -342,9 +356,13 @@ class SimpleDashboardBuilder:
             # Create the images
             create_circular_gauge(df)
             create_lowest_price_indicator(df)
-            create_battery_level_indicator(
-                battery_level["battery_level"], hour_of_update
-            )
+            if battery_level:
+                hour_of_update = datetime.strptime(
+                    battery_level["timestamp"], "%Y-%m-%d %H:%M:%S"
+                ).hour
+                create_battery_level_indicator(
+                    battery_level["battery_level"], hour_of_update
+                )
             create_bar_plot(df)
             create_trash_collection_indicator(data["trash_collection"])
 
@@ -358,7 +376,6 @@ class SimpleDashboardBuilder:
             circular_gauge = Image.open(CIRCULAR_GAUGE_PATH)
             bar_plot = Image.open(BAR_PLOT_PATH)
             lowest_price = Image.open(LOWEST_PRICE_PATH)
-            battery_level_plot = Image.open(BATTERY_LEVEL_PATH)
             trash_plots = []
             for i, trash_type in enumerate(data["trash_collection"].keys()):
                 if i < len(TRASH_COLLECTION_POS):
@@ -372,9 +389,11 @@ class SimpleDashboardBuilder:
             )  # The circular gauge
             dashboard_image.paste(lowest_price, LOWEST_PRICE_POS)  # The lowest price
             dashboard_image.paste(bar_plot, BARPLOT_POS)  # The bar plot
-            dashboard_image.paste(
-                battery_level_plot, BATTERY_LEVEL_POS
-            )  # The battery level indicator
+            if battery_level:
+                battery_level_plot = Image.open(BATTERY_LEVEL_PATH)
+                dashboard_image.paste(
+                    battery_level_plot, BATTERY_LEVEL_POS
+                )  # The battery level indicator
             # Save the final dashboard image
             dashboard_path = self.get_image_path()
             dashboard_image.save(dashboard_path)
