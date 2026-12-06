@@ -1,0 +1,24 @@
+# systemd unit for the dashboard server.
+# Do not copy this file by hand: deploy/install_service.sh fills in the
+# placeholders (__USER__, __REPO_DIR__) and installs it.
+[Unit]
+Description=Smart home dashboard server (FastAPI on port 8000)
+Wants=network-online.target
+After=network-online.target
+# Never give up restarting, e.g. when the network is slow to come up after a reboot
+StartLimitIntervalSec=0
+
+[Service]
+Type=simple
+User=__USER__
+# The server reads credentials/, data/ and img/ relative to this directory
+WorkingDirectory=__REPO_DIR__
+ExecStart=__REPO_DIR__/.venv/bin/python -m src.server.server
+Environment=PYTHONUNBUFFERED=1
+# Render plots without a display
+Environment=MPLBACKEND=Agg
+Restart=always
+RestartSec=15
+
+[Install]
+WantedBy=multi-user.target
