@@ -40,7 +40,23 @@ const char* pass = "PASSWORD";
 and upload the folder to the Inkplate10 using ArduinoIDE for example.
 
 # Running the setup
-Run the FastAPI server on the pi:
+Run the FastAPI server on the pi as a systemd service, so it starts at boot and restarts after crashes:
+```shell
+cd ~/smart_home_dashboard
+./deploy/install_service.sh
+```
+The script creates a virtualenv in `.venv`, installs `requirements.txt`, installs the
+`smart-home-dashboard` service for the current user and starts it. It needs `python3-venv`
+(`sudo apt install python3-venv`) and your credentials in `credentials/` and `.env`.
+
+Afterwards:
+```shell
+./deploy/update.sh                          # pull latest code, update dependencies, restart
+journalctl -u smart-home-dashboard -f       # follow the logs
+sudo systemctl restart smart-home-dashboard # restart by hand
+```
+
+For a one-off run in the foreground:
 ```shell
 python -m src.server.server
 ```
