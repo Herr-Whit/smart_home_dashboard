@@ -18,7 +18,7 @@ RUN if [ "$TARGETARCH" = "arm" ]; then \
     fi
 
 WORKDIR /app
-COPY requirements.txt .
+COPY server/requirements.txt .
 RUN if [ "$TARGETARCH" = "arm" ]; then \
         export PIP_EXTRA_INDEX_URL=https://www.piwheels.org/simple PIP_ONLY_BINARY=:all:; \
     fi; \

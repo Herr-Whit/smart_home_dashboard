@@ -17,21 +17,51 @@ A Raspberry PI 3, But any other version of PI or an Arduino should do the trick 
 Both the server and display need to be in the same Wifi network. The Inkplate 10 can likely be run for a couple of weeks
 on a battery, otherwise it can be plugged in.
 
+# Repository layout
+```
+server/              Python dashboard server (FastAPI, port 8000): renders the image the display fetches
+  sources/           data sources: Tibber prices, Google Calendar trash dates, EV battery
+ev_service/          EV service (port 3000): car battery level via hyundai_kia_connect_api
+client/inkplate10/    Arduino sketch for the Inkplate 10
+deploy/              update / migration scripts for the Pi
+credentials/         your secrets (only the *.sample files are in git)
+data/                runtime state: daily price CSVs, EV cache (created on first run)
+```
+
 # Installation
 ## Config
-Add your credentials in the sample files
+Copy the sample files and fill in your credentials:
 ```
-credentials/google_credentials.json.sample
-credentials/tibber_credentials.json.sample
-credentials/calendar_config.json.sample
+credentials/google_credentials.json.sample  -> credentials/google_credentials.json
+credentials/calendar_config.json.sample     -> credentials/calendar_config.json
+credentials/ev_credentials.json.sample      -> credentials/ev_credentials.json   (Hyundai Bluelink login)
 ```
+and put your Tibber token in `.env`:
+```
+TIBBER_API_TOKEN=...
+```
+Keep the files private, e.g. `chmod 600 credentials/*.json .env`.
+
 ## Server
-Please enter your preferred python environment manager and just run
+Both services run with Docker Compose, which restarts them after crashes and at boot:
+```shell
+cd ~/smart_home_dashboard
+docker compose up -d --build
 ```
-pip -r requirements.txt
+On a Raspberry Pi the first build takes a while; the images use prebuilt wheels from piwheels.
+
+Day to day:
+```shell
+./deploy/update.sh            # pull latest code, rebuild, restart
+docker compose logs -f        # follow the logs of both services
+docker compose ps             # status and health
+curl localhost:8000/timing/   # dashboard server
+curl localhost:3000/car_state # EV service (only reachable on the Pi itself)
 ```
+Coming from the older systemd setup? Run `./deploy/migrate_from_systemd.sh` once.
+
 ## Display
-Add a `secrets.h` file to the [client arduino project](src/client/inkplate_10_dashboard) with the content
+Add a `secrets.h` file to the [client arduino project](client/inkplate10) with the content
 ```c
 // secrets.h
 const char* ssid = "WLAN_SSID";
@@ -40,28 +70,6 @@ const char* pass = "PASSWORD";
 and upload the folder to the Inkplate10 using ArduinoIDE for example.
 
 # Running the setup
-Run the FastAPI server on the pi as a systemd service, so it starts at boot and restarts after crashes:
-```shell
-cd ~/smart_home_dashboard
-./deploy/install_service.sh
-```
-The script creates a virtualenv in `.venv`, installs `requirements.txt`, installs the
-`smart-home-dashboard` service for the current user and starts it. It needs `python3-venv`
-(`sudo apt install python3-venv`) and your credentials in `credentials/` and `.env`.
-
-Afterwards:
-```shell
-./deploy/update.sh                          # pull latest code, update dependencies, restart
-journalctl -u smart-home-dashboard -f       # follow the logs
-sudo systemctl restart smart-home-dashboard # restart by hand
-```
-
-For a one-off run in the foreground:
-```shell
-python -m src.server.server
-```
-Just switch on the display, it will request the dashboard from the server after startup. If the server is not reachable 
-the display will print a small error message and idle. Otherwise it will print the dashboad for ~5min and then sleep as 
+Just switch on the display, it will request the dashboard from the server after startup. If the server is not reachable
+the display will print a small error message and idle. Otherwise it will print the dashboard for ~5min and then sleep as
 instructed by the server.
-
-There is an additional component to this application to retrieve the EV state of charge. I'm not making that part public for security reasons.
