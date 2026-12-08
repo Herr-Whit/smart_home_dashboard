@@ -8,7 +8,7 @@ import matplotlib.pyplot as plt
 from matplotlib.patches import Arc, Circle
 from PIL import Image, ImageDraw
 
-from src.server.helpers import png_to_bmp
+from server.helpers import png_to_bmp
 from datetime import datetime, timedelta
 
 

@@ -1,6 +1,6 @@
 from unittest import TestCase
 
-from src.server.trash_collection import GoogleCalendarClient
+from server.sources.trash_collection import GoogleCalendarClient
 
 client = GoogleCalendarClient()
 items = client.get_next_trash_collection()

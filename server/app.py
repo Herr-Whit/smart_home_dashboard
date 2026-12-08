@@ -9,11 +9,11 @@ from datetime import datetime, timedelta
 import uvicorn as uvicorn
 from fastapi import FastAPI
 from fastapi.responses import FileResponse, HTMLResponse
-from src.server.dashboard_builder import SimpleDashboardBuilder
-from src.server.hyundai import HyundaiClient
-from src.server.tibber import TibberClient
-from src.server.helpers import calculate_update_time
-from src.server.trash_collection import GoogleCalendarClient
+from server.dashboard_builder import SimpleDashboardBuilder
+from server.sources.ev import HyundaiClient
+from server.sources.tibber import TibberClient
+from server.helpers import calculate_update_time
+from server.sources.trash_collection import GoogleCalendarClient
 
 app = FastAPI()
 tibber_client = TibberClient()
@@ -26,12 +26,12 @@ dashboard_file = {'path': ''}
 def create_dashboard():
     print(f"{datetime.now()}: create dashboard")
     tibber_data = tibber_client.get_price()
-    # EV battery indicator disabled for now
-    # hyundai_data = hyundai_client.get_battery_level()
+    hyundai_data = hyundai_client.get_battery_level()
     trash_collection_data = GoogleCalendarClient().get_next_trash_collection()
     dashboard_file['path'] = builder.build_dashboard(
         {
             "tibber_data": tibber_data,
+            "battery_level": hyundai_data,
             "trash_collection": trash_collection_data,
         }
     )
