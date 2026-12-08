@@ -5,7 +5,7 @@ credentials/*
 *.pickle
 *secrets.h
 !credentials/google_credentials.json.sample
-!credentials/tibber_credentials.json.sample
+!credentials/ev_credentials.json.sample
 !credentials/calendar_config.json.sample
 # Images
 img/

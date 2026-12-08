@@ -1,7 +1,7 @@
 from unittest import TestCase
 
-from src.server.tibber import TibberClient
-from src.server.helpers import calculate_update_time
+from server.sources.tibber import TibberClient
+from server.helpers import calculate_update_time
 
 
 class TestTibberClient(TestCase):

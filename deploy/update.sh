@@ -1,13 +1,10 @@
 #!/usr/bin/env bash
-# Pulls the latest code, updates dependencies and restarts the service.
+# Pull the latest code and rebuild/restart the containers.
+# Run on the Pi from anywhere: ~/smart_home_dashboard/deploy/update.sh
 set -euo pipefail
+cd "$(dirname "${BASH_SOURCE[0]}")/.."
 
-SERVICE_NAME="smart-home-dashboard"
-REPO_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
-
-cd "$REPO_DIR"
 git pull --ff-only
-"$REPO_DIR/.venv/bin/python" -m pip install -r requirements.txt
-sudo systemctl restart "$SERVICE_NAME"
-sleep 5
-sudo systemctl --no-pager --lines=15 status "$SERVICE_NAME" || true
+docker compose up -d --build --remove-orphans
+docker image prune -f > /dev/null
+docker compose ps

@@ -1,6 +1,6 @@
 from pydantic import BaseModel
 
-from src.server.models.tibber_models import TibberData
+from server.models.tibber_models import TibberData
 
 
 class DashboardInput(BaseModel):

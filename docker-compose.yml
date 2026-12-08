@@ -1,0 +1,41 @@
+# Smart home dashboard: dashboard server + EV service.
+#   docker compose up -d --build     start / update
+#   docker compose logs -f           follow logs
+# Secrets are never baked into images; they are mounted from the host:
+#   .env                              TIBBER_API_TOKEN
+#   credentials/google_credentials.json, credentials/calendar_config.json
+#   credentials/ev_credentials.json   Hyundai Bluelink login (see ev_service/README.md)
+
+services:
+  dashboard:
+    build:
+      context: .
+      dockerfile: server/Dockerfile
+    image: smart-home-dashboard/dashboard:latest
+    restart: unless-stopped
+    user: "1000:1000"         # files in ./data stay owned by the Pi user
+    ports:
+      - "${DASHBOARD_PORT:-8000}:8000"   # the Inkplate fetches from here
+    env_file: .env
+    environment:
+      EV_SERVICE_URL: http://ev:3000
+      TZ: Europe/Berlin       # prices, trash dates and the EV schedule are local time
+    volumes:
+      - ./credentials:/app/credentials:ro
+      - ./data:/app/data
+    depends_on:
+      - ev
+
+  ev:
+    build: ./ev_service
+    image: smart-home-dashboard/ev:latest
+    restart: unless-stopped
+    user: "1000:1000"         # can read the 0600 credentials file
+    # Only the dashboard talks to it; published on localhost for debugging.
+    ports:
+      - "127.0.0.1:${EV_PORT:-3000}:3000"
+    environment:
+      EV_CREDENTIALS: /run/secrets/ev_credentials.json
+      TZ: Europe/Berlin
+    volumes:
+      - ./credentials/ev_credentials.json:/run/secrets/ev_credentials.json:ro

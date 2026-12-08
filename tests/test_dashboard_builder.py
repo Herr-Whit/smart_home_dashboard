@@ -1,6 +1,6 @@
 from unittest import TestCase
 
-from src.server.dashboard_builder import SimpleDashboardBuilder
+from server.dashboard_builder import SimpleDashboardBuilder
 
 
 class TestSimpleDashboardBuilder(TestCase):
